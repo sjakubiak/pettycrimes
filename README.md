@@ -17,7 +17,24 @@ export ANTHROPIC_API_KEY=sk-ant-...  # Windows PowerShell: $env:ANTHROPIC_API_KE
 uvicorn app.main:app --reload
 ```
 
+On Windows Command Prompt:
+
+```cmd
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements-dev.txt
+set ANTHROPIC_API_KEY=sk-ant-api...
+uvicorn app.main:app --reload
+```
+
+(No quotes around the key with `set`. PowerShell: `.venv\Scripts\Activate.ps1` and
+`$env:ANTHROPIC_API_KEY="sk-ant-api..."`.)
+
 Open http://127.0.0.1:8000 and start investigating.
+
+Getting a 401 "Invalid bearer token"? Make sure the key starts with `sk-ant-api` (create
+one at platform.claude.com under API Keys) and that you set it in the same window you run
+uvicorn from. The server ignores any `ANTHROPIC_AUTH_TOKEN` left on the machine.
 
 Without `ANTHROPIC_API_KEY` the game runs in **offline mode**: everything works except the
 suspects only give a placeholder line. Handy for UI work without spending money.

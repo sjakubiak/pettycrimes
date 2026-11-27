@@ -57,6 +57,12 @@ class CharacterBrain(Protocol):
         ...
 
 
+def clean_api_key() -> str | None:
+    """ANTHROPIC_API_KEY with stray whitespace and quotes removed (common on Windows `set`)."""
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip().strip('"').strip("'").strip()
+    return key or None
+
+
 def _usage_from(response: object) -> Usage:
     u = getattr(response, "usage", None)
     if u is None:
@@ -88,7 +94,11 @@ class AnthropicBrain:
         if client is None:
             import anthropic  # imported lazily so tests run without the SDK
 
-            client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
+            # The SDK falls back to ANTHROPIC_AUTH_TOKEN (bearer auth) when it is set,
+            # which breaks plain API-key auth. Drop it for this process and pass the
+            # cleaned key explicitly.
+            os.environ.pop("ANTHROPIC_AUTH_TOKEN", None)
+            client = anthropic.Anthropic(api_key=clean_api_key())
         self.client = client
         self.model = model
 
@@ -145,7 +155,12 @@ class OfflineBrain:
 
 
 def make_brain() -> CharacterBrain:
-    if os.environ.get("ANTHROPIC_API_KEY"):
+    key = clean_api_key()
+    if key:
+        if not key.startswith("sk-ant-api"):
+            log.warning("ANTHROPIC_API_KEY doesn't look like an API key (expected 'sk-ant-api...')")
+        if os.environ.get("ANTHROPIC_AUTH_TOKEN"):
+            log.warning("ANTHROPIC_AUTH_TOKEN is set on this machine; ignoring it and using ANTHROPIC_API_KEY")
         return AnthropicBrain()
     log.warning("ANTHROPIC_API_KEY not set: using OfflineBrain")
     return OfflineBrain()
