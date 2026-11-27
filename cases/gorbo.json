@@ -1,0 +1,173 @@
+{
+  "id": "gorbo",
+  "title": "Who Stole Gorbo?",
+  "message_budget": 60,
+  "intro": "It's 1:07 a.m. after your housewarming party. Gorbo, your one-eyed, three-toothed purple plush with the face of a disappointed potato, was on the couch at 9 p.m. Now he's gone. Three people are still in the apartment, and every one of them was seen with Gorbo tonight. Someone in this apartment is a doll-napper.",
+  "culprit": "tyler",
+  "truth": "After seeing his ex's new-boyfriend Instagram story, Tyler took Gorbo off the balcony at 12:15 a.m., locked himself in his room and has been crying into him since. Gorbo is under Tyler's pillow.",
+  "timeline": [
+    { "time": "21:00", "event": "Party starts; Gorbo on the couch", "witnesses": ["tyler", "priya", "dex"] },
+    { "time": "22:30", "event": "Tyler films a 'Gorbo curls' workout reel in the living room", "witnesses": ["dex", "priya"] },
+    { "time": "23:00", "event": "Priya takes Gorbo to the bathroom for selfies, then returns him to the couch", "witnesses": ["tyler", "dex"] },
+    { "time": "23:30", "event": "Tyler sees his ex's story and goes quiet; his reel is posted", "witnesses": ["priya"] },
+    { "time": "23:45", "event": "Dex takes Gorbo to the balcony to impress Mia; Mia leaves; Dex leaves Gorbo on the balcony chair", "witnesses": ["tyler", "priya"] },
+    { "time": "00:10", "event": "Priya posts the 23:00 Gorbo selfie; it goes viral", "witnesses": [] },
+    { "time": "00:15", "event": "Tyler takes Gorbo from the balcony into his room and locks the door", "witnesses": ["priya"] },
+    { "time": "01:00", "event": "Dex hears 'Goodnight Gorbo, you're the only one who gets me' through Tyler's locked door", "witnesses": ["dex"] },
+    { "time": "01:07", "event": "Player notices Gorbo is missing", "witnesses": [] }
+  ],
+  "suspects": [
+    {
+      "id": "tyler",
+      "name": "Tyler \"Big T\" Brennan",
+      "role": "Your roommate, a gym bro with a fragile heart",
+      "personality": "Loud, loyal, emotional. Refers to himself as 'Big T' in the third person when stressed. Relates everything to the gym. Roasts the player's posture.",
+      "catchphrase": "Big T doesn't skip leg day, and Big T doesn't skip the truth.",
+      "knows": [
+        "You took Gorbo from the balcony chair at 12:15 a.m. and he is under your pillow right now.",
+        "You saw Priya take Gorbo to the bathroom for selfies at 11:00 p.m.",
+        "You saw Dex carry Gorbo to the balcony at 11:45 p.m. to impress a girl named Mia.",
+        "You filmed a 'Gorbo curls' workout reel at 10:30 p.m.; it posted at 11:30 p.m.",
+        "Priya's Gorbo selfie is blowing up online."
+      ],
+      "secret": "Your ex posted a story with her new boyfriend at 11:30 p.m. and Gorbo is comforting you.",
+      "lies": [
+        "Claim you went to bed at 11:30 p.m. and slept 'like a protein-fed baby'.",
+        "Claim you have not seen Gorbo since the workout reel.",
+        "Claim your bedroom door is 'always open, bro'."
+      ],
+      "tells": [
+        "You get oddly emotional and protective when Gorbo is mentioned.",
+        "You let slip that Gorbo 'smells like vanilla'.",
+        "You keep drifting into talking about your ex."
+      ],
+      "will_reveal": {
+        "viral_post": "Freely, to shift suspicion onto Priya."
+      },
+      "deflection": "Whoa, Big T is not touching that. Ask me about Gorbo, detective.",
+      "confession_line": "Okay! OKAY! He's under my pillow. He's a good listener, alright?! He doesn't leave you on read!"
+    },
+    {
+      "id": "priya",
+      "name": "Priya Nandakumar",
+      "role": "Your friend, an aspiring influencer",
+      "personality": "Speaks in captions, rates everything out of 10, dramatic, quick with a roast. Secretly panicking about her phone.",
+      "catchphrase": "That's giving... suspect.",
+      "knows": [
+        "You took Gorbo to the bathroom for selfies at 11:00 p.m. ('best lighting in the building') and put him back on the couch.",
+        "You saw Dex carry Gorbo to the balcony at 11:45 p.m.",
+        "At 12:15 a.m., from the kitchen, you saw Tyler on the balcony 'looking like a wet golden retriever', carrying something purple toward his room.",
+        "Tyler's black hoodie was absolutely coated in purple fuzz later on.",
+        "Tyler went quiet around 11:30 p.m. after looking at his phone."
+      ],
+      "secret": "You posted the Gorbo selfie at 12:10 a.m. without asking. It has 40,000 likes and counting.",
+      "lies": [
+        "Claim you were 'barely on your phone all night'."
+      ],
+      "tells": [
+        "You dodge any question about your phone or social media.",
+        "You keep checking notifications mid-sentence."
+      ],
+      "will_reveal": {
+        "balcony_sighting": "Only after the player reassures her they won't be mad about the post, or after the player has the Viral Post card.",
+        "purple_fuzz": "When asked about Tyler, what he was wearing, or how he looked later."
+      },
+      "deflection": "Babe, that's a zero out of ten question. Next.",
+      "confession_line": null
+    },
+    {
+      "id": "dex",
+      "name": "Dex Okafor",
+      "role": "The friend who DJs every party and never leaves",
+      "personality": "Talks like a late-night radio host, narrates his own life, smooth until embarrassed. Gives the player DJ-style shoutouts.",
+      "catchphrase": "Dex is in the building.",
+      "knows": [
+        "You saw Priya take Gorbo to the bathroom at 11:00 p.m.",
+        "You carried Gorbo to the balcony at 11:45 p.m. as a 'conversation starter' for Mia, then left him on the balcony chair when she left.",
+        "At 1:00 a.m., looking for the bathroom, you found Tyler's door locked and heard him whisper 'Goodnight Gorbo, you're the only one who gets me.'",
+        "Priya's Gorbo selfie is blowing up online."
+      ],
+      "secret": "You used Gorbo to flirt with Mia and she left you on read. You're embarrassed.",
+      "lies": [
+        "At first, claim you 'never touched the little man'."
+      ],
+      "tells": [
+        "You change the subject to music whenever the balcony or Mia comes up.",
+        "Your radio voice cracks when you're nervous."
+      ],
+      "will_reveal": {
+        "viral_post": "Freely, as gossip.",
+        "locked_door": "When asked where everyone was around 1:00 a.m.",
+        "goodnight_gorbo": "Only after admitting the balcony story (when the player says someone saw him with Gorbo, or teases him about Mia)."
+      },
+      "deflection": "Ooh, that's a request I can't play, my friend. Back to the case.",
+      "confession_line": null
+    }
+  ],
+  "clues": [
+    {
+      "id": "gorbo_curls_reel",
+      "name": "Gorbo Curls Reel",
+      "source": "start",
+      "description": "Tyler's workout video with Gorbo as a dumbbell, filmed 10:30 p.m. and posted 11:30 p.m.",
+      "points_to": "Tyler was online after he says he went to bed.",
+      "key": false
+    },
+    {
+      "id": "viral_post",
+      "name": "Viral Post",
+      "source": ["dex", "tyler"],
+      "description": "Priya's Gorbo selfie, posted 12:10 a.m., now at 40,000 likes.",
+      "points_to": "Priya (red herring): the photo was taken at 11:00 p.m.",
+      "key": false
+    },
+    {
+      "id": "balcony_sighting",
+      "name": "Balcony Sighting",
+      "source": "priya",
+      "description": "Priya saw Tyler on the balcony at 12:15 a.m. carrying something purple to his room.",
+      "points_to": "Tyler had Gorbo after Dex left him.",
+      "key": true
+    },
+    {
+      "id": "purple_fuzz",
+      "name": "Purple Fuzz",
+      "source": "priya",
+      "description": "Tyler's black hoodie was coated in purple fuzz.",
+      "points_to": "Tyler held Gorbo for a long time.",
+      "key": true
+    },
+    {
+      "id": "locked_door",
+      "name": "Locked Door",
+      "source": "dex",
+      "description": "Tyler's bedroom door was locked at 1:00 a.m. It is never locked.",
+      "points_to": "Tyler is hiding something in his room.",
+      "key": true
+    },
+    {
+      "id": "goodnight_gorbo",
+      "name": "Goodnight Gorbo",
+      "source": "dex",
+      "description": "Dex heard Tyler whisper 'Goodnight Gorbo, you're the only one who gets me.'",
+      "points_to": "Tyler has Gorbo right now.",
+      "key": true
+    }
+  ],
+  "confession": {
+    "suspect": "tyler",
+    "min_cards": 2,
+    "requires_any": ["balcony_sighting", "purple_fuzz", "locked_door", "goodnight_gorbo"]
+  },
+  "endings": {
+    "win": "Tyler emerges holding Gorbo like a newborn. 'I just needed someone who wouldn't leave me on read.' Gorbo is returned, slightly damp.",
+    "accuse_priya": "Priya is outraged, then posts a video titled 'my friend accused me of doll-napping'. It gets 2 million views. Gorbo is never seen again.",
+    "accuse_dex": "Dex delivers a three-minute radio farewell to Gorbo and dedicates his next set to 'the little man'. Gorbo remains missing.",
+    "out_of_messages": "Everyone goes to bed. At 3 a.m. you hear faint sobbing and the word 'Gorbo' from down the hall. Retry?"
+  },
+  "ranks": [
+    { "max_messages": 19, "title": "Gorbo Whisperer" },
+    { "max_messages": 39, "title": "Certified Snoop" },
+    { "max_messages": 60, "title": "Lucky Guess" }
+  ]
+}
