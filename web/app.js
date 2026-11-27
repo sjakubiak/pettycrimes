@@ -94,12 +94,16 @@ function renderEvidence() {
 
 function render() {
   $("game-title").textContent = session.case.title;
+  $("case-brief").textContent = session.case.intro;
   $("msgs-left").textContent = session.messages_left;
   const out = session.messages_left <= 0;
   $("chat-input").disabled = out || session.finished;
   $("send-btn").disabled = out || session.finished || busy;
-  $("chat-input").placeholder = out ? "Out of questions. Time to accuse!" : "Ask a question, accuse, bluff…";
-  $("accuse-btn").disabled = session.finished;
+  $("chat-input").placeholder = session.finished
+    ? "Case closed. Scroll back through your interrogations, or play again."
+    : out ? "Out of questions. Time to accuse!" : "Ask a question, accuse, bluff…";
+  $("accuse-btn").textContent = session.finished ? "Play again" : "Accuse";
+  $("accuse-btn").className = session.finished ? "btn primary" : "btn danger";
   renderSuspects();
   renderChat();
   renderEvidence();
@@ -231,6 +235,13 @@ async function boot() {
 $("start-btn").onclick = startGame;
 $("chat-form").onsubmit = send;
 $("cancel-show").onclick = () => { selectedEvidence = null; renderEvidence(); };
-$("accuse-btn").onclick = openAccuse;
-$("play-again").onclick = () => { $("ending-dialog").close(); clearId(); startGame(); };
+$("accuse-btn").onclick = () => (session && session.finished ? playAgain() : openAccuse());
+$("play-again").onclick = playAgain;
+$("close-ending").onclick = () => $("ending-dialog").close();
+
+function playAgain() {
+  if ($("ending-dialog").open) $("ending-dialog").close();
+  clearId();
+  startGame();
+}
 boot();
