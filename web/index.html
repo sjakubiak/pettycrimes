@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Petty Crimes — Who Stole Gorbo?</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- Intro screen -->
+  <section id="intro" class="screen">
+    <div class="intro-card">
+      <svg class="gorbo" viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M22 70c-6-30 14-52 40-52s44 18 38 50c-4 24-22 38-40 38S26 92 22 70z" fill="#8b5cf6"/>
+        <path d="M30 34l-8-14 16 8zM88 32l12-12-4 16z" fill="#7c3aed"/>
+        <circle cx="58" cy="54" r="15" fill="#fff"/>
+        <circle cx="61" cy="57" r="7" fill="#1f1530"/>
+        <path d="M40 82q20 12 42-2" stroke="#1f1530" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <rect x="47" y="82" width="7" height="9" rx="2" fill="#fff"/>
+        <rect x="58" y="84" width="7" height="8" rx="2" fill="#fff"/>
+        <rect x="70" y="81" width="6" height="7" rx="2" fill="#fff"/>
+      </svg>
+      <p class="kicker">Petty Crimes · Case #1</p>
+      <h1 id="case-title">Who Stole Gorbo?</h1>
+      <p id="case-intro" class="intro-text"></p>
+      <button id="start-btn" class="btn primary">Start investigating</button>
+      <p id="intro-error" class="error" hidden></p>
+    </div>
+  </section>
+
+  <!-- Game screen -->
+  <section id="game" class="screen" hidden>
+    <header class="topbar">
+      <span class="brand">Petty Crimes</span>
+      <span id="game-title" class="title"></span>
+      <span class="counter"><strong id="msgs-left">60</strong> questions left</span>
+      <button id="accuse-btn" class="btn danger">Accuse</button>
+    </header>
+
+    <main class="layout">
+      <aside class="suspects" aria-label="Suspects">
+        <h2>Suspects</h2>
+        <ul id="suspect-list"></ul>
+      </aside>
+
+      <section class="chat" aria-label="Interrogation">
+        <div id="chat-header" class="chat-header"></div>
+        <div id="chat-log" class="chat-log" aria-live="polite"></div>
+        <form id="chat-form" class="chat-form">
+          <div id="showing" class="showing" hidden>
+            Showing: <strong id="showing-name"></strong>
+            <button type="button" id="cancel-show" class="link">cancel</button>
+          </div>
+          <div class="row">
+            <input id="chat-input" autocomplete="off" maxlength="400"
+                   placeholder="Ask a question, accuse, bluff…">
+            <button class="btn primary" id="send-btn">Send</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="notebook" aria-label="Evidence notebook">
+        <h2>Evidence</h2>
+        <p class="hint">Click a card, then send a message to show it to the selected suspect.</p>
+        <ul id="evidence-list"></ul>
+      </aside>
+    </main>
+  </section>
+
+  <!-- Accuse dialog -->
+  <dialog id="accuse-dialog">
+    <form method="dialog" class="dialog-body">
+      <h2>Who doll-napped Gorbo?</h2>
+      <p>You only get one accusation. Choose wisely, detective.</p>
+      <div id="accuse-options" class="accuse-options"></div>
+      <div class="row end">
+        <button value="cancel" class="btn">Not yet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ending dialog -->
+  <dialog id="ending-dialog">
+    <div class="dialog-body">
+      <h2 id="ending-title"></h2>
+      <p id="ending-text"></p>
+      <p id="ending-rank" class="rank"></p>
+      <details>
+        <summary>What really happened</summary>
+        <p id="ending-truth"></p>
+      </details>
+      <div class="row end">
+        <button id="play-again" class="btn primary">Play again</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
