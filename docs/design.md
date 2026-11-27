@@ -123,3 +123,16 @@ Roadmap:
 - [ ] Publish Case #1 free on itch.io
 - [ ] Cases #2–#4 and paid full game
 - [ ] Desktop wrapper and Steam page
+
+## Update: family Christmas edition (Nov 27, 2026)
+
+- **Host setup:** 3–8 family members (name + fun fact) become the suspects; scene; theme
+  (cozy, North Pole, ski chalet, Victorian manor, cruise); difficulty (easy = petty crime,
+  medium = bigger crime, hard = big heist with 3 key cards needed and 40 questions);
+  humour (family, cheeky, grown-ups' table). Protected by a host PIN.
+- **AI-written cases:** Claude Sonnet writes the case; code picks the culprit, sets the rules
+  and rejects unsolvable cases (one retry with feedback).
+- **Shared play:** one code/link per mystery, each player plays on their own phone,
+  family leaderboard ranks by fewest questions.
+- **Audience:** ages 17–75; jokes mix generations; large text and an A+ text-size toggle.
+- **Platform:** Cloudflare Worker + D1, replacing the Python prototype.

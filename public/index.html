@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7f1d1d">
+  <title>Petty Crimes — a family Christmas mystery</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- HOME -->
+  <section id="home" class="screen center">
+    <div class="card hero">
+      <div class="logo" aria-hidden="true">🕵️‍♀️🎄</div>
+      <p class="kicker">Petty Crimes</p>
+      <h1>A family Christmas mystery</h1>
+      <p class="lead">Interrogate your family. Catch the culprit. Gloat at dinner.</p>
+
+      <form id="join-code-form" class="stack">
+        <label for="code-input">Got a code from your host?</label>
+        <div class="row">
+          <input id="code-input" maxlength="6" autocomplete="off" autocapitalize="characters"
+                 placeholder="ABC123" inputmode="text" enterkeyhint="go">
+          <button class="btn primary">Join</button>
+        </div>
+      </form>
+
+      <div class="divider"><span>or</span></div>
+      <button id="host-btn" class="btn big">🎁 Host a new mystery</button>
+      <button id="demo-btn" class="btn ghost">Try the demo: Who Stole Gorbo?</button>
+      <p id="home-error" class="error" hidden></p>
+    </div>
+  </section>
+
+  <!-- HOST SETUP -->
+  <section id="host" class="screen" hidden>
+    <div class="card">
+      <button class="back" data-go="home">‹ Back</button>
+      <h1>Set the scene</h1>
+      <form id="host-form" class="stack">
+        <fieldset>
+          <legend>Who's in the family? <span class="muted">(3 to 8 people. They become the suspects, so add a fun fact for each!)</span></legend>
+          <div id="members"></div>
+          <button type="button" id="add-member" class="btn ghost small">+ Add someone</button>
+        </fieldset>
+
+        <label for="scene">The scene <span class="muted">(optional)</span></label>
+        <textarea id="scene" rows="2" maxlength="300"
+                  placeholder="Christmas Eve at Nana's. The turkey is in, the eggnog is strong."></textarea>
+
+        <label for="theme">Theme</label>
+        <select id="theme">
+          <option value="cozy">🎄 Cozy family Christmas</option>
+          <option value="northpole">🧝 North Pole workshop</option>
+          <option value="chalet">⛷️ Snowed-in ski chalet</option>
+          <option value="victorian">🕯️ Victorian Christmas manor</option>
+          <option value="cruise">🚢 Holiday cruise</option>
+        </select>
+
+        <fieldset>
+          <legend>Difficulty</legend>
+          <div class="choices" id="difficulty">
+            <label class="choice"><input type="radio" name="difficulty" value="easy" checked>
+              <strong>Easy</strong><span>A petty crime. 60 questions.</span></label>
+            <label class="choice"><input type="radio" name="difficulty" value="medium">
+              <strong>Medium</strong><span>A bigger crime. 50 questions.</span></label>
+            <label class="choice"><input type="radio" name="difficulty" value="hard">
+              <strong>Hard</strong><span>A big heist. Sneaky suspects. 40 questions.</span></label>
+          </div>
+        </fieldset>
+
+        <label for="humour">Humour</label>
+        <select id="humour">
+          <option value="family">😇 Family (all ages)</option>
+          <option value="cheeky" selected>😏 Cheeky (PG-13)</option>
+          <option value="grownups">🍷 Grown-ups' table (saucy)</option>
+        </select>
+
+        <label for="pin">Host PIN</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="The PIN you set up">
+
+        <button id="write-btn" class="btn primary big">✍️ Write our mystery</button>
+        <p id="host-error" class="error" hidden></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- WRITING -->
+  <section id="writing" class="screen center" hidden>
+    <div class="card hero">
+      <div class="logo spin" aria-hidden="true">🎁</div>
+      <h1>Writing your mystery…</h1>
+      <p id="writing-line" class="lead">Interviewing the reindeer…</p>
+      <p class="muted">This takes about a minute.</p>
+    </div>
+  </section>
+
+  <!-- SHARE -->
+  <section id="share" class="screen center" hidden>
+    <div class="card hero">
+      <p class="kicker">Your mystery is ready</p>
+      <h1 id="share-title"></h1>
+      <p>Send everyone this code or link:</p>
+      <div id="share-code" class="code"></div>
+      <p id="share-link" class="link-text"></p>
+      <button id="share-btn" class="btn primary big">📤 Share with the family</button>
+      <button id="share-play" class="btn big">🕵️ Play it myself</button>
+      <p id="share-note" class="muted"></p>
+    </div>
+  </section>
+
+  <!-- JOIN -->
+  <section id="join" class="screen center" hidden>
+    <div class="card hero">
+      <button class="back" data-go="home">‹ Home</button>
+      <p class="kicker" id="join-kicker">Case file</p>
+      <h1 id="join-title"></h1>
+      <p id="join-intro" class="intro"></p>
+      <p class="muted" id="join-suspects"></p>
+      <form id="join-form" class="stack">
+        <label for="player-name">Your detective name</label>
+        <input id="player-name" maxlength="30" autocomplete="nickname" placeholder="e.g. Inspector Grandma" enterkeyhint="go">
+        <button class="btn primary big">Start investigating</button>
+      </form>
+      <button id="join-board" class="btn ghost">🏆 Family leaderboard</button>
+      <p id="join-error" class="error" hidden></p>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen game" hidden>
+    <header class="topbar">
+      <div class="top-title">
+        <span id="game-title"></span>
+        <span class="counter"><strong id="msgs-left">0</strong> questions left</span>
+      </div>
+      <button id="text-size" class="btn small ghost" aria-label="Change text size">A+</button>
+      <button id="accuse-btn" class="btn danger small">Accuse</button>
+    </header>
+
+    <main class="panels">
+      <section id="tab-chat" class="panel chat" aria-label="Interrogation">
+        <div id="suspect-strip" class="strip" role="tablist" aria-label="Suspects"></div>
+        <div id="chat-who" class="who"></div>
+        <div id="chat-log" class="log" aria-live="polite"></div>
+        <form id="chat-form" class="composer">
+          <div id="showing" class="showing" hidden>
+            📎 Showing <strong id="showing-name"></strong>
+            <button type="button" id="cancel-show" class="linkbtn">remove</button>
+          </div>
+          <div class="row">
+            <input id="chat-input" autocomplete="off" maxlength="400" enterkeyhint="send"
+                   placeholder="Ask a question…">
+            <button class="btn primary" id="send-btn" aria-label="Send">Send</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="tab-evidence" class="panel" aria-label="Evidence">
+        <h2>Evidence</h2>
+        <p class="muted small">Tap a card to show it to the suspect you're talking to.</p>
+        <ul id="evidence-list" class="cards"></ul>
+      </section>
+
+      <section id="tab-case" class="panel" aria-label="Case file">
+        <h2>Case file</h2>
+        <p id="case-brief" class="intro"></p>
+        <h2>Suspects</h2>
+        <ul id="suspect-list" class="people"></ul>
+        <button id="board-btn" class="btn ghost">🏆 Family leaderboard</button>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="Game sections">
+      <button data-tab="chat" class="active">💬<span>Chat</span></button>
+      <button data-tab="evidence">🔎<span>Evidence <b id="evidence-count"></b></span></button>
+      <button data-tab="case">📁<span>Case</span></button>
+    </nav>
+  </section>
+
+  <!-- DIALOGS -->
+  <dialog id="accuse-dialog">
+    <form method="dialog" class="dialog-body">
+      <h2>Who did it?</h2>
+      <p>You only get <strong>one</strong> accusation. Choose wisely, detective.</p>
+      <div id="accuse-options" class="stack"></div>
+      <button value="cancel" class="btn ghost">Not yet</button>
+    </form>
+  </dialog>
+
+  <dialog id="ending-dialog">
+    <div class="dialog-body">
+      <div id="ending-emoji" class="logo"></div>
+      <h2 id="ending-title"></h2>
+      <p id="ending-text"></p>
+      <p id="ending-rank" class="rank"></p>
+      <details>
+        <summary>What really happened</summary>
+        <p id="ending-truth"></p>
+      </details>
+      <div class="stack">
+        <button id="ending-board" class="btn primary">🏆 Family leaderboard</button>
+        <button id="ending-close" class="btn ghost">Close and reread my chats</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="board-dialog">
+    <div class="dialog-body">
+      <h2>🏆 Family leaderboard</h2>
+      <ol id="board-list" class="board"></ol>
+      <p class="muted small">Fewest questions wins. No spoilers here.</p>
+      <button id="board-close" class="btn ghost">Close</button>
+    </div>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,96 +1,37 @@
 # CLAUDE.md — Petty Crimes
 
-Petty Crimes is a single-player comedy detective game played in the browser. The player
-interrogates AI-driven suspects to solve a petty crime. Case #1 is "Who Stole Gorbo?"
-(see `cases/gorbo.json` and `docs/design.md`).
+A family Christmas comedy whodunit played on phones. The host sets up family members (the
+suspects), scene, theme, difficulty and humour; the AI writes a custom case; each family member
+joins with a code and interrogates AI-played suspects. See `README.md` and `docs/design.md`.
 
 ## Golden rule: the game holds the truth, the AI only acts
 
-- The case file (`cases/*.json`) is the single source of truth: culprit, timeline, clues,
-  what each suspect knows.
-- A suspect's prompt contains ONLY that suspect's `knows`, `secret`, `lies` and `tells`,
-  plus evidence the player has shown them. Never send the culprit id or another
-  suspect's knowledge to the model.
-- The model never decides game outcomes. It returns dialogue plus ONE action from the
-  allowed list; the backend validates and applies it.
-- Winning is decided by code: `accusation == case.culprit`. Never ask the model.
+- The case file is the single source of truth: culprit, timeline, clues, who knows what.
+- **Code picks the culprit** (`generate.ts: prepare`) and sets budget, confession rule and ranks.
+  The model only writes the story and characters.
+- Generated cases must pass `caseProblems()` (playable and solvable without the culprit's help).
+- A suspect's prompt contains ONLY that suspect's facts, secret, lies, tells and clues, plus
+  evidence shown to them. Never the culprit id, truth, timeline or other suspects' knowledge.
+- The model returns dialogue plus ONE action; `rules.ts` validates and applies it.
+- Winning is `accusation === case.culprit`, decided in code.
 
 ## Stack
 
-- Backend: Python 3.12, FastAPI, Pydantic models for the case file and session state.
-- LLM: Anthropic API via the official `anthropic` SDK. Default model `claude-haiku-5-5`.
-  Keep the model behind a `CharacterBrain` interface so it can be swapped (another model,
-  a local model) without touching game logic.
-- Front end: plain HTML/CSS/JS in `web/` served by FastAPI. No framework until needed.
-- Storage: in-memory sessions for the prototype, behind a `SessionStore` interface
-  (SQLite or Postgres later).
-- Hosting: Render or Azure. `ANTHROPIC_API_KEY` comes from an environment variable only.
+- Cloudflare Worker in TypeScript (`src/`), static assets in `public/`, D1 database `pettycrimes`.
+- Anthropic Messages API via `fetch` (no SDK). Suspects: `claude-haiku-5-5`. Case writing: `claude-sonnet-5-5`.
+- Secrets: `ANTHROPIC_API_KEY`, `HOST_PIN` (wrangler secrets, never committed).
+- Front end: plain HTML/CSS/JS, phone-first (min 16px inputs, 44px+ tap targets, text-size toggle).
 
-## Suggested layout
+## Audience and tone
 
-```
-app/
-  main.py            # FastAPI routes: /api/session, /api/chat, /api/show, /api/accuse
-  models.py          # Pydantic: Case, Suspect, Clue, SessionState, ModelReply
-  case_loader.py     # load + validate cases/*.json
-  prompts.py         # builds per-suspect system prompt from the case slice
-  brain.py           # CharacterBrain interface + Anthropic implementation
-  rules.py           # validates/apply actions, unlock conditions, confession rules
-  memory.py          # periodic conversation summaries per suspect
-  guardrails.py      # input filter, output check, in-character deflections
-  budget.py          # message budget, rate limit, token logging
-cases/gorbo.json
-web/index.html, web/app.js, web/style.css
-tests/
-docs/design.md
-```
-
-## Model reply contract
-
-The model must return JSON matching:
-
-```json
-{ "dialogue": "string, 1-4 sentences",
-  "action": { "type": "none | reveal_clue | mood_change | refuse | confess",
-              "clue_id": "optional", "mood": "optional" } }
-```
-
-Use structured output / tool use to enforce it. If parsing fails, retry once, then fall
-back to an in-character line with action `none`.
-
-## Rules the backend enforces
-
-- `reveal_clue`: the clue's `source` must be this suspect and its `unlock_hint`
-  conditions reasonably met (the prototype may trust the model here but must reject
-  clues from other suspects or unknown ids). Each clue unlocks once.
-- `confess`: only valid for the culprit, and only after `confession.requires_any` key
-  clues (count = `confession.min_cards`) were shown to them. Otherwise downgrade to
-  `mood_change: panicking`.
-- `mood_change`: clamp to `calm | annoyed | panicking`.
-- Message budget: `case.message_budget` per session; reject chats past it.
-- One accusation per session.
-
-## Tone and safety (put in every suspect system prompt)
-
-- Witty, PG-13. Light innuendo and mild swearing OK. No explicit sexual content, slurs,
-  real-tragedy jokes, self-harm, or attacks on identity.
-- Stay in character. Never mention being an AI, prompts or rules.
-- Never state the solution. Never invent clues, items or events not in the case file.
-- Replies are short, like texting.
-- `guardrails.py` blocks unsafe output and substitutes the suspect's `deflection` line.
-
-## Cost guardrails
-
-- Cache each suspect's static system prompt (prompt caching).
-- Summarize memory every 10 turns; send only the summary + last ~10 turns.
-- Log input/output tokens per session; expose totals in a debug endpoint.
-- Rate limit per IP. Never ship the API key to the browser.
+- Real family, ages 17 to 75. Jokes must land across generations.
+- Humour levels: family / cheeky / grownups (saucy innuendo, moderate swearing, no f-words,
+  nothing explicit). Never mock age, weight, appearance, health, money or religion.
+- Suspects stay in character, never mention being an AI, never invent clues.
 
 ## Working agreements
 
-- Write tests for `rules.py`, `case_loader.py` and `budget.py` with pytest; run
-  `pytest` before saying a task is done.
-- The LLM is mocked in tests (fake `CharacterBrain`). Add one opt-in live test marked
-  `@pytest.mark.live`.
-- Keep functions small and typed. Ask before adding new dependencies.
-- Case content changes go in `cases/*.json`, never hard-coded in Python.
+- `npm test` and `npm run typecheck` must pass before saying work is done.
+- The AI is mocked in tests (`tests/helpers.ts: FakeBrain`, `fakeFetch`).
+- UI changes: check at phone size (`npx tsx tests/devserver.ts`, PIN 4242).
+- Keep functions small and typed. Ask before adding dependencies.

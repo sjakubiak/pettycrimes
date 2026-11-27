@@ -1,0 +1,227 @@
+// Write a custom case file from the host's setup, then let code (not the model) set the rules.
+
+import { callClaude, GEN_MODEL, toolInput, usageFrom, type Fetch } from "./brain";
+import { caseProblems, normaliseCase } from "./caseFile";
+import { AUDIENCE, DIFFICULTY, HUMOUR_RULES, REAL_PEOPLE, THEMES, ranksFor } from "./style";
+import { emptyUsage, addUsage, type Case, type Setup, type Usage } from "./types";
+
+export const MIN_MEMBERS = 3;
+export const MAX_MEMBERS = 8;
+
+export function slug(name: string, taken: Set<string>): string {
+  const base =
+    name
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 20) || "suspect";
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}_${n}`;
+  taken.add(id);
+  return id;
+}
+
+const S = (description: string) => ({ type: "string", description });
+const LIST = (description: string) => ({ type: "array", items: { type: "string" }, description });
+
+export const CASE_TOOL = {
+  name: "create_case",
+  description: "Write the complete case file for the mystery.",
+  input_schema: {
+    type: "object",
+    properties: {
+      title: S("Funny case title, e.g. 'The Great Gravy Heist'."),
+      intro: S("3-5 sentences the players read first: what happened, when it was noticed, who is here. No spoilers."),
+      truth: S("2-3 sentences: what really happened and why. Revealed only at the end."),
+      timeline: {
+        type: "array",
+        description: "6-10 events in time order, including red herrings.",
+        items: {
+          type: "object",
+          properties: { time: S("e.g. 8:15 p.m."), event: S("What happened"), witnesses: LIST("suspect ids who saw it") },
+          required: ["time", "event", "witnesses"],
+        },
+      },
+      suspects: {
+        type: "array",
+        description: "One entry per family member, using exactly the given ids and names.",
+        items: {
+          type: "object",
+          properties: {
+            id: S("The given id"),
+            name: S("The given name"),
+            role: S("Who they are tonight, e.g. 'the self-appointed head chef'"),
+            personality: S("How they talk and their running comedy bit, built from the fun fact"),
+            catchphrase: S("A short funny catchphrase"),
+            knows: LIST("4-6 TRUE facts this person knows about tonight, with times. Include what they saw others do."),
+            secret: S("An embarrassing but harmless secret that makes them act suspicious"),
+            lies: LIST("1-3 lies they tell to protect their secret (the culprit lies about the crime)"),
+            tells: LIST("1-3 habits that leak out when nervous"),
+            will_reveal: {
+              type: "array",
+              description: "The clues THIS suspect can reveal and the condition for revealing each.",
+              items: {
+                type: "object",
+                properties: { clue_id: S("id of a clue whose source includes this suspect"), condition: S("When they let it slip") },
+                required: ["clue_id", "condition"],
+              },
+            },
+            deflection: S("An in-character line to dodge a question that crosses a line"),
+            confession_line: S("Culprit only: a funny tearful confession. Empty string for everyone else."),
+          },
+          required: ["id", "name", "role", "personality", "catchphrase", "knows", "secret", "lies", "tells", "will_reveal", "deflection", "confession_line"],
+        },
+      },
+      clues: {
+        type: "array",
+        description: "Evidence cards. Exactly one has source ['start'] (the player starts with it).",
+        items: {
+          type: "object",
+          properties: {
+            id: S("snake_case id"),
+            name: S("Short card name, e.g. 'Gravy Footprints'"),
+            source: LIST("suspect ids who can reveal it, or ['start']"),
+            description: S("One sentence on the card"),
+            points_to: S("What it suggests (for the case file)"),
+            key: { type: "boolean", description: "true if it points at the culprit" },
+          },
+          required: ["id", "name", "source", "description", "points_to", "key"],
+        },
+      },
+      ending_win: S("Funny ending when the right person is accused (2-3 sentences)."),
+      wrong_accusations: {
+        type: "array",
+        description: "A funny losing ending for accusing each innocent suspect.",
+        items: { type: "object", properties: { suspect_id: S("innocent suspect id"), text: S("2 sentences") }, required: ["suspect_id", "text"] },
+      },
+      ending_out_of_time: S("Funny ending if the detective runs out of questions."),
+    },
+    required: ["title", "intro", "truth", "timeline", "suspects", "clues", "ending_win", "wrong_accusations", "ending_out_of_time"],
+  },
+};
+
+export interface PreparedSetup {
+  members: { id: string; name: string; about: string }[];
+  culprit: string;
+}
+
+export function prepare(setup: Setup, random: () => number = Math.random): PreparedSetup {
+  const taken = new Set<string>();
+  const members = setup.members.map((m) => ({ id: slug(m.name, taken), name: m.name, about: m.about ?? "" }));
+  const culprit = members[Math.floor(random() * members.length)].id;
+  return { members, culprit };
+}
+
+export function generationPrompt(setup: Setup, prep: PreparedSetup): { system: string; user: string } {
+  const d = DIFFICULTY[setup.difficulty];
+  const theme = THEMES[setup.theme] ?? setup.theme;
+  const system = [
+    "You write case files for PETTY CRIMES, a comedy whodunit game a real family plays at Christmas on their phones.",
+    "Each player interrogates AI-played suspects, collects evidence cards and makes one accusation.",
+    "",
+    HUMOUR_RULES[setup.humour],
+    "",
+    AUDIENCE,
+    "",
+    REAL_PEOPLE,
+    "",
+    `THEME: ${theme}`,
+    `SCENE from the host: ${setup.scene || "(none given; invent one that fits the theme)"}`,
+    `DIFFICULTY: ${d.label}. The crime is ${d.crime}`,
+    d.suspectStyle,
+    "",
+    "STRUCTURE RULES (the game checks these):",
+    "- Use exactly the suspect ids and names given. Every family member is a suspect.",
+    `- The culprit is the suspect with id '${prep.culprit}'. Do not change this.`,
+    "- Everyone acts suspicious: each person has an embarrassing harmless secret.",
+    `- Include ${d.redHerrings} red herring(s) that make innocent people look guilty.`,
+    `- Make at least ${d.keyClues} KEY clues (key: true) that point at the culprit.`,
+    `- At least ${d.minCards} key clues must be revealable by someone OTHER than the culprit.`,
+    "- Exactly one clue has source ['start']: something the detective notices at the scene, not decisive.",
+    "- Every clue (except the start clue) must appear in will_reveal of at least one of its sources.",
+    "- A suspect's knows list must contain the facts behind the clues they can reveal.",
+    "- Innocent suspects tell the truth about the crime; they only lie to protect their own secret.",
+    "- The culprit lies about where they were and what they did, but has tells.",
+    "- Keep every text short and punchy. Make it genuinely funny for teens AND grandparents.",
+  ].join("\n");
+  const user = JSON.stringify(
+    {
+      family: prep.members.map((m) => ({ id: m.id, name: m.name, fun_fact: m.about || null })),
+      culprit_id: prep.culprit,
+    },
+    null,
+    2,
+  );
+  return { system, user: `Write the case file for this family:\n${user}` };
+}
+
+/** Turn the model's tool output into a playable Case with code-set rules. */
+export function assembleCase(raw: any, setup: Setup, prep: PreparedSetup, code: string): Case {
+  const d = DIFFICULTY[setup.difficulty];
+  const c = normaliseCase({ ...raw, culprit: prep.culprit });
+  // Names and ids come from the host, never the model.
+  const byId = new Map(c.suspects.map((s) => [s.id, s]));
+  c.suspects = prep.members.flatMap((m) => {
+    const s = byId.get(m.id);
+    return s ? [{ ...s, id: m.id, name: m.name }] : [];
+  });
+  for (const s of c.suspects) if (s.id !== prep.culprit) s.confession_line = null;
+  c.id = code;
+  c.message_budget = d.budget;
+  c.confession = {
+    suspect: prep.culprit,
+    min_cards: d.minCards,
+    requires_any: c.clues.filter((x) => x.key && !x.source.includes("start")).map((x) => x.id),
+  };
+  c.endings = {
+    win: String(raw.ending_win ?? ""),
+    out_of_messages: String(raw.ending_out_of_time ?? ""),
+    ...Object.fromEntries(
+      (raw.wrong_accusations ?? []).map((w: any) => [`accuse_${w.suspect_id}`, String(w.text ?? "")]),
+    ),
+  };
+  c.ranks = ranksFor(d.budget);
+  c.style = { humour: setup.humour, theme: setup.theme, difficulty: setup.difficulty };
+  return c;
+}
+
+export class GenerationFailed extends Error {}
+
+export async function generateCase(
+  apiKey: string,
+  setup: Setup,
+  code: string,
+  opts: { fetchFn?: Fetch; model?: string; random?: () => number } = {},
+): Promise<{ case: Case; usage: Usage }> {
+  const prep = prepare(setup, opts.random);
+  const { system, user } = generationPrompt(setup, prep);
+  const usage = emptyUsage();
+  let feedback = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const body = await callClaude(
+      apiKey,
+      {
+        model: opts.model ?? GEN_MODEL,
+        max_tokens: 8000,
+        system,
+        messages: [{ role: "user", content: user + feedback }],
+        tools: [CASE_TOOL],
+        tool_choice: { type: "tool", name: "create_case" },
+      },
+      opts.fetchFn,
+    );
+    addUsage(usage, usageFrom(body));
+    const raw = toolInput(body, "create_case");
+    if (raw) {
+      const c = assembleCase(raw, setup, prep, code);
+      const problems = caseProblems(c);
+      if (c.suspects.length !== prep.members.length) problems.push("every family member must be a suspect");
+      if (!problems.length) return { case: c, usage };
+      feedback = `\n\nA previous attempt had these problems, so avoid them:\n- ${problems.join("\n- ")}`;
+    } else {
+      feedback = "\n\nUse the create_case tool to answer.";
+    }
+  }
+  throw new GenerationFailed("The mystery writer got tangled in tinsel. Please try again.");
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pettycrimes",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-19",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pettycrimes",
+      "database_id": "fbcb9d8f-d982-4df0-8183-a1004129a4b2"
+    }
+  ],
+  "vars": {
+    "CHAT_MODEL": "claude-haiku-5-5",
+    "GEN_MODEL": "claude-sonnet-5-5"
+  }
+  // Secrets (set once, never committed):
+  //   npx wrangler secret put ANTHROPIC_API_KEY
+  //   npx wrangler secret put HOST_PIN
+}

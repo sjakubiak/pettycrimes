@@ -1,1 +1,0 @@
-"""Petty Crimes game backend."""
