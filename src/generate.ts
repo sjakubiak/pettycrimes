@@ -183,6 +183,73 @@ export function assembleCase(raw: any, setup: Setup, prep: PreparedSetup, code: 
   };
   c.ranks = ranksFor(d.budget);
   c.style = { humour: setup.humour, theme: setup.theme, difficulty: setup.difficulty };
+  return repairCase(c, prep);
+}
+
+/**
+ * Fix the small mistakes models make instead of throwing the whole mystery away.
+ * Anything still wrong afterwards is reported by caseProblems().
+ */
+export function repairCase(c: Case, prep: PreparedSetup): Case {
+  const suspectIds = new Set(prep.members.map((m) => m.id));
+
+  // Every family member must be a suspect: add a plain one if the model dropped someone.
+  for (const m of prep.members) {
+    if (!c.suspects.some((s) => s.id === m.id)) {
+      c.suspects.push({
+        id: m.id,
+        name: m.name,
+        role: "a guest who swears they saw nothing",
+        personality: m.about ? `Known for: ${m.about}. Dramatic and easily offended.` : "Dramatic and easily offended.",
+        catchphrase: "I'm just here for the food.",
+        knows: ["I was at the party all evening and mostly stayed near the snacks."],
+        secret: "ate far more of the Christmas cookies than anyone realises",
+        lies: ["claims to have eaten only one cookie"],
+        tells: ["brushes crumbs off their sweater"],
+        will_reveal: {},
+        deflection: "Not touching that one, detective.",
+        confession_line: null,
+      });
+    }
+  }
+  c.suspects = prep.members.map((m) => c.suspects.find((s) => s.id === m.id)!);
+  for (const s of c.suspects) if (!s.knows.length) s.knows = ["I was at the party all evening."];
+
+  // Clue ids unique and present; sources limited to real suspects or "start".
+  const taken = new Set<string>();
+  c.clues = c.clues.flatMap((clue) => {
+    const id = slug(clue.id || clue.name || "clue", taken);
+    const source = clue.source.filter((src) => src === "start" || suspectIds.has(src));
+    return source.length ? [{ ...clue, id, source, name: clue.name || "Mystery Clue" }] : [];
+  });
+
+  // will_reveal only names clues the suspect is a source of.
+  for (const s of c.suspects) {
+    s.will_reveal = Object.fromEntries(
+      Object.entries(s.will_reveal).filter(([id]) => c.clues.some((x) => x.id === id && x.source.includes(s.id))),
+    );
+  }
+  // Every revealable clue needs someone who can reveal it.
+  for (const clue of c.clues) {
+    if (clue.source.includes("start")) continue;
+    if (!c.suspects.some((s) => clue.source.includes(s.id) && clue.id in s.will_reveal)) {
+      const holder = c.suspects.find((s) => clue.source.includes(s.id))!;
+      holder.will_reveal[clue.id] = "when the detective asks about it directly";
+      if (!holder.knows.some((k) => k.includes(clue.name))) holder.knows.push(`${clue.name}: ${clue.description}`);
+    }
+  }
+
+  const culprit = c.suspects.find((s) => s.id === prep.culprit)!;
+  if (!culprit.confession_line) culprit.confession_line = "FINE! It was me! But in my defence... it's Christmas!";
+  if (!c.title) c.title = "A Very Petty Christmas Crime";
+  if (!c.endings.win) c.endings.win = `Case closed! ${culprit.name} confesses everything over dessert.`;
+
+  // Confession needs key evidence that someone other than the culprit can give.
+  c.confession.requires_any = c.clues.filter((x) => x.key && !x.source.includes("start")).map((x) => x.id);
+  const reachable = c.clues.filter(
+    (x) => c.confession.requires_any.includes(x.id) && x.source.some((src) => src !== prep.culprit),
+  ).length;
+  if (reachable > 0 && reachable < c.confession.min_cards) c.confession.min_cards = reachable;
   return c;
 }
 
@@ -198,6 +265,7 @@ export async function generateCase(
   const { system, user } = generationPrompt(setup, prep);
   const usage = emptyUsage();
   let feedback = "";
+  let lastProblems: string[] = [];
   // Try the writing model; if the API rejects it (unknown model, overloaded, etc.), fall back.
   const models = [opts.model ?? GEN_MODEL, ...(opts.fallbackModel ? [opts.fallbackModel] : [])];
   let modelIndex = 0;
@@ -208,7 +276,7 @@ export async function generateCase(
         apiKey,
         {
           model: models[modelIndex],
-          max_tokens: 8000,
+          max_tokens: 16000,
           system,
           messages: [{ role: "user", content: user + feedback }],
           tools: [CASE_TOOL],
@@ -225,16 +293,27 @@ export async function generateCase(
       continue;
     }
     addUsage(usage, usageFrom(body));
-    const raw = toolInput(body, "create_case");
+    const raw = body?.stop_reason === "max_tokens" ? null : toolInput(body, "create_case");
+    if (body?.stop_reason === "max_tokens") {
+      lastProblems = ["the case file was too long and got cut off"];
+      feedback = "\n\nYour last answer was too long and got cut off. Keep every field much shorter.";
+      continue;
+    }
     if (raw) {
       const c = assembleCase(raw, setup, prep, code);
       const problems = caseProblems(c);
       if (c.suspects.length !== prep.members.length) problems.push("every family member must be a suspect");
       if (!problems.length) return { case: c, usage };
+      lastProblems = problems;
+      console.error("generated case rejected", JSON.stringify(problems));
       feedback = `\n\nA previous attempt had these problems, so avoid them:\n- ${problems.join("\n- ")}`;
     } else {
       feedback = "\n\nUse the create_case tool to answer.";
     }
   }
-  throw new GenerationFailed("The mystery writer got tangled in tinsel. Please try again.");
+  throw new GenerationFailed(
+    `The mystery writer got tangled in tinsel. Please try again.${
+      lastProblems.length ? ` (Details: ${lastProblems.slice(0, 3).join("; ")})` : ""
+    }`,
+  );
 }

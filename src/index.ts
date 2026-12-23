@@ -8,7 +8,7 @@ import { D1Store, type D1Like, type Store } from "./store";
 import { DIFFICULTY, THEMES } from "./style";
 import type { Difficulty, Humour, Setup } from "./types";
 
-export const VERSION = "0.2.1";
+export const VERSION = "0.2.2";
 
 export interface Env {
   DB: D1Like;
