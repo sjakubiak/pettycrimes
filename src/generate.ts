@@ -1,6 +1,6 @@
 // Write a custom case file from the host's setup, then let code (not the model) set the rules.
 
-import { callClaude, GEN_MODEL, toolInput, usageFrom, type Fetch } from "./brain";
+import { callClaude, ClaudeError, GEN_MODEL, toolInput, usageFrom, type Fetch } from "./brain";
 import { caseProblems, normaliseCase } from "./caseFile";
 import { AUDIENCE, DIFFICULTY, HUMOUR_RULES, REAL_PEOPLE, THEMES, ranksFor } from "./style";
 import { emptyUsage, addUsage, type Case, type Setup, type Usage } from "./types";
@@ -192,25 +192,38 @@ export async function generateCase(
   apiKey: string,
   setup: Setup,
   code: string,
-  opts: { fetchFn?: Fetch; model?: string; random?: () => number } = {},
+  opts: { fetchFn?: Fetch; model?: string; fallbackModel?: string; random?: () => number } = {},
 ): Promise<{ case: Case; usage: Usage }> {
   const prep = prepare(setup, opts.random);
   const { system, user } = generationPrompt(setup, prep);
   const usage = emptyUsage();
   let feedback = "";
+  // Try the writing model; if the API rejects it (unknown model, overloaded, etc.), fall back.
+  const models = [opts.model ?? GEN_MODEL, ...(opts.fallbackModel ? [opts.fallbackModel] : [])];
+  let modelIndex = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const body = await callClaude(
-      apiKey,
-      {
-        model: opts.model ?? GEN_MODEL,
-        max_tokens: 8000,
-        system,
-        messages: [{ role: "user", content: user + feedback }],
-        tools: [CASE_TOOL],
-        tool_choice: { type: "tool", name: "create_case" },
-      },
-      opts.fetchFn,
-    );
+    let body: any;
+    try {
+      body = await callClaude(
+        apiKey,
+        {
+          model: models[modelIndex],
+          max_tokens: 8000,
+          system,
+          messages: [{ role: "user", content: user + feedback }],
+          tools: [CASE_TOOL],
+          tool_choice: { type: "tool", name: "create_case" },
+        },
+        opts.fetchFn,
+      );
+    } catch (e) {
+      const status = e instanceof ClaudeError ? e.status : 0;
+      console.error(`case writer error on ${models[modelIndex]}`, status, (e as Error).message);
+      if (status === 401 || modelIndex >= models.length - 1) throw e;
+      modelIndex++;
+      attempt--; // the fallback model gets its own full set of attempts
+      continue;
+    }
     addUsage(usage, usageFrom(body));
     const raw = toolInput(body, "create_case");
     if (raw) {

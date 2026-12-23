@@ -8,6 +8,8 @@ import { D1Store, type D1Like, type Store } from "./store";
 import { DIFFICULTY, THEMES } from "./style";
 import type { Difficulty, Humour, Setup } from "./types";
 
+export const VERSION = "0.2.1";
+
 export interface Env {
   DB: D1Like;
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -80,10 +82,24 @@ export async function handleApi(request: Request, env: Env, store: Store, brain:
       if (!samePin(data.pin, env.HOST_PIN)) return fail("That host PIN isn't right.", 403);
       if (!env.ANTHROPIC_API_KEY) return fail("The AI key isn't set up on the server yet.", 500);
       const setup = parseSetup(data.setup ?? {});
-      const code = await game.createMystery(setup, async (s, c) =>
-        (await generateCase(env.ANTHROPIC_API_KEY!.trim(), s, c, { model: env.GEN_MODEL || GEN_MODEL })).case,
-      );
-      return json({ code });
+      try {
+        const code = await game.createMystery(setup, async (s, c) =>
+          (
+            await generateCase(env.ANTHROPIC_API_KEY!.trim(), s, c, {
+              model: env.GEN_MODEL || GEN_MODEL,
+              fallbackModel: env.CHAT_MODEL || CHAT_MODEL,
+            })
+          ).case,
+        );
+        return json({ code });
+      } catch (e) {
+        // Only the host (who knows the PIN) reaches this, so show the real reason.
+        if (e instanceof ClaudeError) {
+          console.error("case writer failed", e.status, e.message);
+          return fail(`The mystery writer hit an AI error (${e.status}): ${e.message}`, 502);
+        }
+        throw e;
+      }
     }
     // GET /api/mysteries/:code
     if (method === "GET" && parts[0] === "mysteries" && parts.length === 2) {
@@ -119,7 +135,7 @@ export async function handleApi(request: Request, env: Env, store: Store, brain:
     if (method === "GET" && parts[0] === "sessions" && parts[2] === "usage" && env.DEBUG === "1") {
       return json(await game.usage(parts[1]));
     }
-    if (method === "GET" && parts[0] === "health") return json({ ok: true, ai: Boolean(env.ANTHROPIC_API_KEY) });
+    if (method === "GET" && parts[0] === "health") return json({ ok: true, ai: Boolean(env.ANTHROPIC_API_KEY), version: VERSION });
     return fail("Not found", 404);
   } catch (e) {
     if (e instanceof GameError) return fail(e.message, e.status);
